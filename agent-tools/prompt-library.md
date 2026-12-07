@@ -74,6 +74,16 @@ Starts a new Terminal instance with Fiddler proxy settings automatically configu
 ```
 Launches a new Chrome browser instance with Fiddler proxy settings pre-configured for capturing web traffic.
 
+```bash
+/mcp.fiddler.capture-all-traffic
+```
+Starts network capture on Windows and macOS without opening a new terminal or browser. Clears any existing process filter, subject to organization policies, and captures outgoing TCP traffic matching the enabled network capture rules. The tool guides you through administrator consent and certificate trust when needed. See [Capturing All Traffic](slug://fiddler-mcp-server#capturing-all-traffic-capture_all_traffic).
+
+```bash
+/mcp.fiddler.stop-network-capture
+```
+Stops network capture for all traffic or a specific application and waits for the extension to confirm that capture has stopped. Available on Windows and macOS; does not stop other capturing modes.
+
 #### Session Management
 
 ```bash

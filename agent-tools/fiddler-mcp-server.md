@@ -249,7 +249,7 @@ The Fiddler Everywhere MCP server supports the following capturing modes:
 - [Browser capturing mode](slug://capture-browser-traffic)
 - [Terminal capturing mode](slug://capture-terminal-traffic)
 - [Reverse proxy](slug://fiddler-reverse-proxy)
-- [Network capturing mode](slug://capture-network-traffic) through the `capture_application` tool on Windows and macOS. This mode is not supported on Linux; use terminal capturing mode instead.
+- [Network capturing mode](slug://capture-network-traffic) through `capture_all_traffic` for general capture or `capture_application` for process-scoped capture on Windows and macOS. Use `stop_network_capture` to stop either type of network capture. This mode is not supported on Linux; use terminal capturing mode instead.
 
 ## Available MCP Tools
 
@@ -271,6 +271,28 @@ The Fiddler Everywhere MCP server exposes the following tools. These tools can b
 | `start_capture_with_browser` | Opens a fresh Chrome-based browser instance with Fiddler proxy settings applied. |
 | `start_capture_with_terminal` | Starts a new terminal with Fiddler proxy settings applied. |
 | `capture_application` | Starts network-level traffic capture scoped to a specific application on Windows and macOS. Requires a process name or PID; the MCP client must supply it. Can be invoked as a natural-language prompt (`#fiddler capture traffic from my app`) or as a slash command (`/mcp.fiddler.capture-application`). If the network capture extension is not yet installed and enabled, the tool guides the user through the prerequisite setup flow, including the admin rights requirement and system-level extension approval. Not supported on Linux; use `start_capture_with_terminal` there. |
+| `capture_all_traffic` | Starts network-level traffic capture on Windows and macOS without a process filter or a new instrumented terminal/browser. Clears any existing process filter, subject to organization policies, and captures traffic matching the effective network capture rules. Requires at least one enabled network capture rule. No parameters required. |
+| `stop_network_capture` | Stops network capture started through either `capture_all_traffic` or `capture_application` and waits for the network extension to confirm that capture has stopped. Available on Windows and macOS. No parameters required. |
+
+### Capturing All Traffic (`capture_all_traffic`)
+
+Use `capture_all_traffic` to record traffic from applications already running on your machine without leaving your MCP client to open an instrumented terminal or browser. The tool starts Fiddler's local proxy listener if it is not already running.
+
+The tool clears the existing process name or PID filter. If your MCP client supports confirmation prompts, it asks for approval before clearing a filter; declining or not answering preserves the filter and leaves capture unchanged. Otherwise, the filter is cleared and the tool includes a notification in its result.
+
+>important "All traffic" means outgoing TCP traffic matching the effective [network capture rules](slug://capture-network-traffic#modify-network-capture-rules), without a process filter. The tool does not enable every port or bypass organization policies. Enable at least one rule in **Network Capture Settings** before calling it. Policies that disable network capture or enforce a process filter can prevent capture-all from starting.
+
+**Example prompts**
+
+```txt
+#fiddler Start capturing all network traffic on this machine
+```
+
+```txt
+/mcp.fiddler.capture-all-traffic
+```
+
+Once the tool confirms capture has started, reproduce the issue in your existing application, then use `stop_network_capture` to end the recording.
 
 ### Capturing Application Traffic (`capture_application`)
 
@@ -294,21 +316,51 @@ Provide a process name or numeric PID. Multi-word process names must be wrapped 
 /mcp.fiddler.capture-application 14732
 ```
 
+### Network Capture Setup and Confirmation
+
 #### Prerequisite: Network Capture Enablement
 
-The `capture_application` tool relies on the [network capturing mode](slug://capture-network-traffic), which is available on Windows and macOS and requires a system-level network extension (macOS) or kernel driver (Windows) to be installed and enabled. This setup happens automatically when you first invoke the tool, but the following constraints apply:
+Both `capture_all_traffic` and `capture_application` rely on the [network capturing mode](slug://capture-network-traffic), which is available on Windows and macOS and requires a system-level network extension (macOS) or kernel driver (Windows) to be installed and enabled. Both tools reuse the same setup flow:
 
-- **Administrator privileges are required.** The user must have admin rights on the machine. The MCP notifies the user of this requirement *before* initiating the installation prompt.
+- **Administrator privileges are required for initial installation and enablement.** If the MCP client supports confirmation prompts, the tool asks for consent before initiating the system setup.
 - **Extension installation approval is required.** The user must accept the system-level prompt to install the network capture extension.
+- **The Fiddler root certificate must be trusted** to decrypt HTTPS traffic. Both tools check certificate trust and guide the user through trusting it when needed.
 
 **Enablement flow (triggered automatically from the MCP)**
 
-1. User invokes `capture_application` (or the MCP detects that network capture is not yet enabled).
-2. The MCP notifies the user in the chat: *"Network capture requires administrator privileges on the machine. Only users with admin rights can continue."*
-3. The MCP initiates the enablement sequence — the user is directed to the system window to approve the extension installation.
-4. After approval, the user is redirected back to the chat and capture proceeds automatically.
+1. Invoke `capture_all_traffic` or `capture_application`.
+2. When capture is off, the MCP asks for consent to the administrator-rights requirement if the client supports confirmation prompts. Otherwise, it includes an administrator-rights notice in the tool result.
+3. The tool checks root certificate trust and the existing session count, prompting as needed.
+4. Organization policies are checked again after the prompts. The tool applies the effective capture rules and starts Fiddler's local proxy listener if needed.
+5. Approve any required system installation or extension-enablement prompts. The tool waits up to 30 seconds for the extension to confirm it is connected before reporting success.
 
->important If the user does not have administrator rights, the flow fails gracefully with a clear message. The admin rights requirement is always communicated **before** the system prompt is shown.
+>important If you cannot approve the required system setup with administrator privileges, network capture cannot start. Complete any pending system approval before retrying the tool.
+
+#### Confirmation and Errors
+
+The start tools report an error if the extension reports a status other than connected, does not initialize, or does not confirm activation within 30 seconds. Saved capture settings are not proof that the extension is running: after a failed or timed-out request, check capture status in Fiddler Everywhere before retrying, especially if system approval is still pending.
+
+Network capture calls are serialized to prevent overlapping MCP operations. Automatic network capture activation is suppressed while a tool runs.
+
+Both `capture_all_traffic` and `stop_network_capture` report an error if the Fiddler desktop shell is disconnected. On Linux, they report that network capture is not available and direct you to `StartCaptureWithTerminal` (the `start_capture_with_terminal` MCP tool).
+
+The tools do not change system proxy settings. The native extension disables the system proxy itself when network capture activates; stopping network capture does not re-enable system capturing.
+
+### Stopping Network Capture (`stop_network_capture`)
+
+Use `stop_network_capture` to stop all network capture through the native extension, whether it was started for all processes or for a specific application.
+
+```txt
+#fiddler Stop network capture
+```
+
+```txt
+/mcp.fiddler.stop-network-capture
+```
+
+The tool saves the capture-enabled setting as off and always asks the extension to stop, even if the saved setting already says capture is disabled. It waits up to 30 seconds for confirmation and reports an error if the extension reports failure or times out. After a timeout, capture may still be active even though the saved setting is off; check capture status in Fiddler Everywhere before retrying. If saving the setting fails, the tool still attempts to stop the extension and reports the save failure.
+
+This tool stops network capture only, not other capturing modes.
 
 ### Session Management
 
