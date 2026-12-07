@@ -334,7 +334,7 @@ missing or ambiguous measurements, the capture scope, and any limits on the
 conclusions. Do not change filters or rules.
 ```
 
-Missing or negative durations and zero or unavailable sizes should not be treated as valid measurements. Captured session timings are not necessarily representative benchmarks, and the session list may not include all application traffic.
+Missing or negative durations and unavailable sizes should not be treated as valid measurements. For zero sizes, distinguish confirmed empty bodies from missing or placeholder measurements. Captured session timings are not necessarily representative benchmarks, and the session list may not include all application traffic.
 
 ### Inspect Agent Calls and Plan a Cache Test
 
