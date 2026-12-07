@@ -37,6 +37,32 @@ Fiddler Everywhere provides a built-in one-click configuration option for the mo
 
 Fiddler Everywhere automatically generates the API key, writes the correct configuration file for the selected tool, and marks it as **Configured**. No manual editing of configuration files is required.
 
+### Try a Suggested Prompt
+
+After configuring a client, use the **Try it now** section of **Settings** > **MCP Server** > **Coding agent** to try the Fiddler MCP server:
+
+1. Keep Fiddler Everywhere running and the MCP server enabled. For prompts that analyze existing sessions, capture some traffic first.
+2. Select **Open in** next to a suggested prompt. If you have configured multiple clients, choose the client to use.
+3. Switch to the client and follow its instructions to send the prompt, trust the MCP server, and approve tool calls when requested. In Cursor and Claude Code, press **Enter** to send the prompt. VS Code opens in a new window.
+
+![Suggested MCP prompts and skill installation in Fiddler Everywhere settings](./images/mcp-prompt-suggestions.png)
+
+The suggested prompts cover traffic anomalies, failed requests, slow API calls, and potentially exposed secrets or personal data. The last three work best when traffic has already been captured. Results depend on the captured sessions and the model; review the assistant's findings before acting on them.
+
+Use the copy button next to a prompt to paste it into a client yourself. If Fiddler cannot open the selected client, it attempts to copy the prompt to the clipboard instead. On Linux, prompts for GitHub Copilot CLI and Codex CLI are copied for you to paste into a terminal.
+
+>important Captured traffic can contain sensitive information. Review the data shared with your coding assistant and the [MCP output sanitization](#mcp-output-sanitization) settings.
+
+### Install the Fiddler MCP Skill
+
+The **Fiddler MCP skill** card in **Settings** > **MCP Server** > **Coding agent** installs the `fiddler-traffic-debugging` skill for configured clients:
+
+1. Configure at least one client and select **Install skill**.
+2. Review the client locations in the confirmation dialog and confirm the installation. Fiddler downloads the skill from GitHub and installs it for the eligible configured clients.
+3. Restart your coding agent to load the skill. Ask it to analyze captured traffic or use one of the suggested prompts.
+
+The card shows **Installed** when the skill is installed for all configured clients, or **Update skill** when a Fiddler-managed installation can be updated. Existing unmanaged skills are left unchanged. If a location conflicts with an existing item or automatic installation is unavailable, Fiddler skips that location; use **View on GitHub** to access the skill and install it manually. See [Agent Skills](slug://fiddler-agent-skills) for more information.
+
 ### Manual Configuration
 
 To configure the MCP server manually, go to **Settings** > **MCP Server** and select the **Manual setup** tab. Use the generic settings below or follow the per-tool instructions:
