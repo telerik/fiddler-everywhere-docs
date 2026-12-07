@@ -1,5 +1,20 @@
 [
     {
+        "version": "8.5.1",
+        "title": "Fiddler Everywhere v8.5.1",
+        "date": "Dec 7, 2026",
+        "items": [
+            {
+                "type": "Fixed",
+                "entries": [
+                    {
+                        "title": "Incomplete fix for CVE-2026-111497 on Windows."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "8.5.0",
         "title": "Fiddler Everywhere v8.5.0",
         "date": "Nov 30, 2026",
