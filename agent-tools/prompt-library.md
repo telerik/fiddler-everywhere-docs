@@ -52,6 +52,18 @@ Start a capture or manage the **Live Traffic** sessions:
 #fiddler Start capturing HTTP traffic in Fiddler using a Terminal
 ```
 
+On Windows and macOS, capture traffic from existing applications without opening an instrumented terminal or browser. Capture-all uses the enabled network capture rules and requires at least one rule; see [Capturing All Traffic](slug://fiddler-mcp-server#capturing-all-traffic-capture_all_traffic).
+
+```txt
+#fiddler Start capturing all network traffic on this machine
+```
+
+Use this prompt to stop network capture started for all traffic or a specific process. It does not stop other capturing modes.
+
+```txt
+#fiddler Stop network capture
+```
+
 On Windows and macOS, you can also capture a specific process. Replace `{processNameOrPid}` with a process name or PID. On Windows, include `.exe` in process names. Network capture requires administrator rights and approval of the network extension; see [Network Capturing Mode](slug://capture-network-traffic). On Linux, use terminal capturing instead.
 
 ```txt

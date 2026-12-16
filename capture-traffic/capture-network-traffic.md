@@ -100,6 +100,16 @@ To stop the network capturing mode, execute the following steps:
 1. Click the **Network Capture** button from the **Live Traffic** menu.
 1. Click the **Disable** from the **Network Capture Settings** screen.
 
+### Control Network Capture from an MCP Client
+
+With the [Fiddler MCP server](slug://fiddler-mcp-server) configured, you can start and stop network capture directly from your coding assistant on Windows and macOS:
+
+- `capture_all_traffic` captures traffic from all processes matching the enabled network capture rules and clears any existing process filter, subject to organization policies.
+- `capture_application` captures traffic for a specified process name or PID.
+- `stop_network_capture` stops either type of network capture and waits for the extension to confirm it has stopped.
+
+You do not need to open a new instrumented terminal or browser. The start tools guide you through administrator consent and root certificate trust when needed. At least one network capture rule must be enabled for capture-all. For prompts, setup requirements, and error handling, see [the MCP network capture guide](slug://fiddler-mcp-server#capturing-all-traffic-capture_all_traffic).
+
 ## Modify Network Capture Rules
 
 By default, network capturing mode uses active rules to capture traffic from all IP addresses and processes working on ports 80 (HTTP) and 443 (HTTPS). An additional rule enables capturing from localhost (`127.0.0.1`) on port 3000—this demonstrates how to add specific rules in the **Network Capture Settings** screen.
