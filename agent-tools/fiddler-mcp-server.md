@@ -65,25 +65,30 @@ Replace `FIDDLER_API_KEY_HERE` with the generated API key. Keep the configuratio
 
 ### GitHub Copilot in Visual Studio Code
 
-In your VS Code workspace, create or edit `.vscode/mcp.json` and paste the snippet from the **VS Code** tab in Fiddler's **Manual setup** settings. The server must be under the `servers` property.
+For a personal configuration that is available across workspaces, create or edit `~/.copilot/mcp-config.json` (`%USERPROFILE%\.copilot\mcp-config.json` on Windows). To share the configuration with a team, create or edit `.mcp.json` at the workspace root. Both files use a top-level `mcpServers` property.
 
 Example:
 
 ```json
 {
-    "servers": {
+    "mcpServers": {
         "fiddler": {
             "type": "http",
             "url": "http://localhost:8868/mcp",
             "headers": {
                 "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-            }
+            },
+            "tools": [
+                "*"
+            ]
         }
     }
 }
 ```
 
-Replace `FIDDLER_API_KEY_HERE` with your key, add `.vscode/mcp.json` to `.gitignore`, then reload VS Code and verify the Fiddler tools are available in Copilot Chat.
+Replace `FIDDLER_API_KEY_HERE` with your key. Keep a personal `mcp-config.json` private. For a workspace-root `.mcp.json`, avoid committing the key; use your team's approved secret handling instead. Then reload VS Code and verify the Fiddler tools are available in Copilot Chat.
+
+>important Do not use `.vscode/mcp.json` for new GitHub Copilot configurations. That location and its `servers` format are deprecated for the Copilot harness.
 
 ### Cursor
 
