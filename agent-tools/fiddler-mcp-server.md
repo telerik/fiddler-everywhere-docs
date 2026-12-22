@@ -10,7 +10,9 @@ previous_url: /mcp-server/fiddler-mcp-server
 
 # Fiddler MCP Server
 
-The Fiddler Everywhere MCP (Model Context Protocol) server lets you connect coding assistants and agent-powered tools, reaching new levels of developer productivity. The MCP server provides proprietary context to agent-powered IDEs, apps, and tools. You can use the Fiddler Everywhere MCP server for comprehensive analysis of captured HTTPS traffic, including web debugging, security highlights, performance reports, data extraction, and general usage. The Fiddler MCP enables you to successfully prompt more complex questions and tasks, and generate tailored code based on the information received from the captured HTTPS traffic.
+Fiddler Everywhere's MCP server connects supported coding tools to your captured HTTP/HTTPS traffic. Use it to inspect sessions, debug requests, and analyze performance without leaving your coding tool.
+
+>tip Find setup automation, traffic-analysis workflows, and installation instructions in the official [Fiddler Agent Skills repository](https://github.com/telerik/fiddler-agent-tools).
 
 ## Prerequisites
 
@@ -20,11 +22,11 @@ To use the Fiddler Everywhere MCP server, you need:
 - A Fiddler Everywhere Pro or higher subscription tier.
 - An active internet connection.
 - A unique API Key for the Fiddler Everywhere MCP server (generated within the application).
-- A compatible MCP client (IDE, code editor, or app) that supports MCP tools.
+- A supported MCP client: GitHub Copilot in VS Code, Cursor, Claude Code, GitHub Copilot CLI, or Codex CLI.
 
 ## Installation
 
->tip The fastest way to configure the Fiddler MCP server in any supported coding tool is to use the **[fiddler-mcp-setup](slug://fiddler-agent-skills#fiddler-mcp-setup) agent skill**. It auto-discovers the port, retrieves your API key, writes the correct config file for your tool, and gitignores it — all in one step. If Fiddler Everywhere is not yet installed, start with the **[fiddler-download-setup](slug://fiddler-agent-skills#fiddler-download-setup) skill** instead.
+>tip Use the **[fiddler-mcp-setup](https://github.com/telerik/fiddler-agent-tools/tree/master/skills/fiddler-mcp-setup) agent skill** to configure a supported client automatically. If Fiddler Everywhere is not installed, start with the **[fiddler-download-setup](https://github.com/telerik/fiddler-agent-tools/tree/master/skills/fiddler-download-setup) skill**.
 
 ### Automated Configuration via Fiddler Everywhere
 
@@ -65,18 +67,16 @@ The card shows **Installed** when the skill is installed for all configured clie
 
 ### Manual Configuration
 
-To configure the MCP server manually, go to **Settings** > **MCP Server** and select the **Manual setup** tab. Use the generic settings below or follow the per-tool instructions:
-
-The generic settings for the Fiddler Everywhere MCP server are:
+To configure the MCP server manually, open **Settings** > **MCP Server** > **Manual setup**. Set the port if needed, generate an API key, and copy the snippet for your client. Keep the key private; do not commit configuration files that contain it.
 
 * **Server name handle**: `#fiddler` (default value - can be customized through **Settings** > **MCP Server** > **Manual setup**)
 * **Server type**: `http`
 * **Server URL**: `http://localhost:8868/mcp` (default value - the port can be customized through **Settings** > **MCP Server** > **Manual setup**)
-* **Authorization**: A generated unique API key to be placed as an `Authorization` header.
+* **Authorization**: Send the key in the `Authorization` header with the `ApiKey` prefix (for example, `Authorization: ApiKey <key>`).
 
 ### Codex CLI
 
-To configure the Fiddler Everywhere MCP server in Codex CLI, add the following entry to `~/.codex/config.toml`:
+In Codex CLI, add the following entry to `~/.codex/config.toml` or to `.codex/config.toml` in a trusted project:
 
 ```toml
 [mcp_servers.fiddler]
@@ -87,160 +87,110 @@ url = "http://localhost:8868/mcp"
 Authorization = "ApiKey FIDDLER_API_KEY_HERE"
 ```
 
-Replace `FIDDLER_API_KEY_HERE` with the API key generated in **Settings** > **MCP Server** > **Manual setup**. Keep the configuration file private because it contains the API key in plaintext.
+Replace `FIDDLER_API_KEY_HERE` with the generated API key. Keep the configuration file private because it contains the key in plaintext.
 
 ### GitHub Copilot in Visual Studio Code
 
-To enable the Fiddler Everywhere MCP server for GitHub Copilot in Visual Studio Code, follow these steps:
+For a personal configuration that is available across workspaces, create or edit `~/.copilot/mcp-config.json` (`%USERPROFILE%\.copilot\mcp-config.json` on Windows). To share the configuration with a team, create or edit `.mcp.json` at the workspace root. Both files use a top-level `mcpServers` property.
 
-1. Start the Fiddler Everywhere application.
-2. Go to **Settings** > **MCP Server > Manual Setup** and complete the following:
-    * Set the MCP server port (default value is `8868`).
-    * Generate a unique API Key.
-    * Copy the generated JSON configuration from the **VSCode** tab.
-3. Open your Visual Studio Code workspace and complete the following:
-    * Create a `.vscode/mcp.json` file in your workspace.
-    * Paste the copied Fiddler Everywhere MCP configuration. Ensure that the JSON is properly formatted and that the Fiddler MCP server is within the `servers` property.
+Example:
 
-    _example mcp.json file in VSCode with Fiddler Everywhere MCP server_
-    ```JSON
-    {
-        "servers": {
-            "fiddler": {
-                "type": "http",
-                "url": "http://localhost:8868/mcp",
-                "headers": {
-                    "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-                }
-            }
+```json
+{
+    "mcpServers": {
+        "fiddler": {
+            "type": "http",
+            "url": "http://localhost:8868/mcp",
+            "headers": {
+                "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
+            },
+            "tools": [
+                "*"
+            ]
         }
     }
-    ```
-    Replace `FIDDLER_API_KEY_HERE` with the API key generated in step 2.
-4. Add `.vscode/mcp.json` to your `.gitignore` to avoid committing the API key to source control.
-5. Start the Fiddler Everywhere MCP server in Visual Studio Code.
+}
+```
+
+Replace `FIDDLER_API_KEY_HERE` with your key. Keep a personal `mcp-config.json` private. For a workspace-root `.mcp.json`, avoid committing the key; use your team's approved secret handling instead. Then reload VS Code and verify the Fiddler tools are available in Copilot Chat.
+
+>important Do not use `.vscode/mcp.json` for new GitHub Copilot configurations. That location and its `servers` format are deprecated for the Copilot harness.
 
 ### Cursor
 
-To enable the Fiddler Everywhere MCP server in Cursor, follow these steps:
+In Cursor, create or edit `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for a user-level configuration. Paste the snippet from the **Cursor** tab in Fiddler's **Manual setup** settings.
 
-1. Start the Fiddler Everywhere application.
-2. Go to **Settings** > **MCP Server** > **Manual setup** and complete the following:
-    * Set the MCP server port (default value is `8868`).
-    * Generate a unique API Key.
-    * Copy the generated JSON configuration from the **Cursor** tab.
-3. Open your Cursor workspace and complete the following:
-    * Create a `.cursor/mcp.json` file in your workspace.
-    * Paste the copied Fiddler Everywhere MCP configuration. Ensure that the JSON is properly formatted and that the Fiddler MCP server is within the `mcpServers` property.
+Example:
 
-     _example mcp.json file in Cursor with Fiddler Everywhere MCP server_
-    ```JSON
-    {
-        "mcpServers": {
-            "fiddler": {
+```json
+{
+    "mcpServers": {
+        "fiddler": {
             "url": "http://localhost:8868/mcp",
-                "headers": {
-                    "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-                }
+            "headers": {
+                "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
             }
         }
     }
-    ```
-4. Start the Fiddler Everywhere MCP server in Cursor.
+}
+```
+
+Replace `FIDDLER_API_KEY_HERE` with your key. If the file is in your project, add it to `.gitignore`. Restart Cursor or reload the window and verify the Fiddler tools are available.
 
 ### Claude Code
 
-To enable the Fiddler Everywhere MCP server in Claude Code, follow these steps:
+In the Claude Code project root, create or edit `.mcp.json` and paste the snippet from the **Claude Code** tab in Fiddler's **Manual setup** settings.
 
-1. Start the Fiddler Everywhere application.
-2. Go to **Settings** > **MCP Server** > **Manual setup** and complete the following:
-    * Set the MCP server port (default value is `8868`).
-    * Generate a unique API Key.
-3. In your project directory, create an `.mcp.json` file with the following configuration:
+Example:
 
-    _example .mcp.json file for Claude Code with Fiddler Everywhere MCP server_
-    ```JSON
-    {
-        "mcpServers": {
-            "fiddler": {
-                "type": "http",
-                "url": "http://localhost:8868/mcp",
-                "headers": {
-                    "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-                }
+```json
+{
+    "mcpServers": {
+        "fiddler": {
+            "type": "http",
+            "url": "http://localhost:8868/mcp",
+            "headers": {
+                "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
             }
         }
     }
-    ```
-    Replace `FIDDLER_API_KEY_HERE` with the API key generated in step 2.
-4. Add `.mcp.json` to your `.gitignore` to avoid committing the API key to source control.
-5. Start Claude Code from your project directory. The Fiddler MCP server will be available automatically.
-
-Alternatively, you can register the server via the CLI: 
-
-```sh
-claude mcp add --transport http fiddler http://localhost:8868/mcp -H "Authorization: ApiKey FIDDLER_API_KEY_HERE"
+}
 ```
 
-### Claude Desktop
+Replace `FIDDLER_API_KEY_HERE` with your key, add `.mcp.json` to `.gitignore`, then restart Claude Code and approve the project server if prompted.
 
-To enable the Fiddler Everywhere MCP server in Claude Desktop, follow these steps:
+Alternatively, register a project server with the CLI:
 
-1. Start the Fiddler Everywhere application.
-2. Go to **Settings** > **MCP Server** > **Manual setup** and complete the following:
-    * Set the MCP server port (default value is `8868`).
-    * Generate a unique API Key.
-3. Open the Claude Desktop configuration file for your operating system:
-    * **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-    * **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-4. Add the Fiddler Everywhere MCP server entry to the `mcpServers` object. Create the file if it does not exist.
+```sh
+claude mcp add --transport http --scope project fiddler http://localhost:8868/mcp --header "Authorization: ApiKey FIDDLER_API_KEY_HERE"
+```
 
-    _example claude_desktop_config.json file with Fiddler Everywhere MCP server_
-    ```JSON
-    {
-        "mcpServers": {
-            "fiddler": {
-                "type": "http",
-                "url": "http://localhost:8868/mcp",
-                "headers": {
-                    "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-                }
-            }
-        }
-    }
-    ```
-    Replace `FIDDLER_API_KEY_HERE` with the API key generated in step 2.
-5. Restart Claude Desktop to apply the configuration.
+The CLI adds the project server to `.mcp.json`; add that file to `.gitignore` because it contains the key.
 
 ### GitHub Copilot CLI
 
-To enable the Fiddler Everywhere MCP server in GitHub Copilot CLI, follow these steps:
+In GitHub Copilot CLI, open or create `~/.copilot/mcp-config.json` (`%USERPROFILE%\.copilot\mcp-config.json` on Windows). Add the Fiddler server under `mcpServers`, or copy the generated snippet from the **GitHub Copilot CLI** tab in Fiddler's **Manual setup** settings.
 
-1. Start the Fiddler Everywhere application.
-2. Go to **Settings** > **MCP Server** > **Manual setup** and complete the following:
-    * Set the MCP server port (default value is `8868`).
-    * Generate a unique API Key.
-3. Open or create the GitHub Copilot CLI MCP configuration file at `~/.copilot/mcp-config.json`.
-4. Add the Fiddler Everywhere MCP server entry to the `mcpServers` object.
+Example:
 
-    _example mcp-config.json for GitHub Copilot CLI with Fiddler Everywhere MCP server_
-    ```JSON
-    {
-        "mcpServers": {
-            "fiddler": {
-                "type": "http",
-                "url": "http://localhost:8868/mcp",
-                "headers": {
-                    "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
-                },
-                "tools": [
-                    "*"
-                ]
-            }
+```json
+{
+    "mcpServers": {
+        "fiddler": {
+            "type": "http",
+            "url": "http://localhost:8868/mcp",
+            "headers": {
+                "Authorization": "ApiKey FIDDLER_API_KEY_HERE"
+            },
+            "tools": [
+                "*"
+            ]
         }
     }
-    ```
-    Replace `FIDDLER_API_KEY_HERE` with the API key generated in step 2.
+}
+```
+
+Replace `FIDDLER_API_KEY_HERE` with your key.
 
 >important The `"tools": ["*"]` property is required for GitHub Copilot CLI — omitting it disables all MCP tools.
 
@@ -251,15 +201,14 @@ To enable the Fiddler Everywhere MCP server in GitHub Copilot CLI, follow these 
 To use the Fiddler Everywhere MCP server:
 
 1. Start the Fiddler Everywhere application.
-2. Configure the MCP server in your IDE:
+2. Configure the MCP server in your client:
     * [GitHub Copilot in Visual Studio Code](#github-copilot-in-visual-studio-code)
     * [GitHub Copilot CLI](#github-copilot-cli)
     * [Codex CLI](#codex-cli)
     * [Cursor](#cursor)
     * [Claude Code](#claude-code)
-    * [Claude Desktop](#claude-desktop)
-    * Or any other compatible tool that supports MCP servers.
-3. Enable the **agent mode** in your IDE.
+    * Or another MCP client configured with the server URL and API key.
+3. Start an agent session in your client.
 4. If your client supports MCP server mentions, start your prompt with `#fiddler` (or `#` followed by your custom server name, if configured).
 
 The MCP server will provide context from your captured HTTPS traffic to enhance your MCP-assisted development workflow.
