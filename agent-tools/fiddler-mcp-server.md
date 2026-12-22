@@ -264,6 +264,22 @@ To use the Fiddler Everywhere MCP server:
 
 The MCP server will provide context from your captured HTTPS traffic to enhance your MCP-assisted development workflow.
 
+### MCP Client Compatibility and Confirmation Prompts
+
+The Fiddler MCP server supports both current and legacy MCP clients through the same `http://localhost:8868/mcp` endpoint. Updating Fiddler does not require you to change the server URL or your client configuration.
+
+When an MCP client supports interactive prompts, Fiddler can pause a tool call and ask for required input. The client then displays the prompt and resumes the same operation after you respond. If a tool needs multiple confirmations, Fiddler delays sensitive or destructive changes until the entire prompt sequence is complete.
+
+Confirmations can be required before Fiddler clears sessions or rules, deletes sessions, changes an existing capture filter, enables capture or reverse proxy functionality, trusts the root certificate, or returns unsanitized traffic. Review each prompt before accepting it:
+
+- Accept the prompt to continue the operation.
+- Decline or cancel the prompt to prevent the requested change. Destructive or sensitive operations, such as clearing or deleting sessions, changing an existing capture filter, or returning traffic with sanitization disabled, are stopped. For an optional setup prompt, the tool can continue without applying that optional change.
+- Respond before the prompt expires. Timeouts stop protected operations, and the MCP client reports an error.
+
+Prompt responses apply only to the original tool call and are single-use. If the tool arguments or relevant Fiddler state changes, start the tool again so that Fiddler can request fresh confirmation.
+
+Clients without interactive prompt support use the available non-interactive behavior. An operation that requires user input cannot run through such a client and directs you to complete the action in Fiddler Everywhere instead. Current multi-round MCP clients cannot submit passwords for password-protected snapshot operations; use the corresponding Fiddler interface to complete those operations.
+
 >important The results and quality of outputs from the Fiddler Everywhere MCP server may vary depending on the prompt formulation and the specific language model being used. Different models have varying capabilities, and prompt quality significantly impacts the accuracy and relevance of generated responses.
 
 >tip You can jump start your MCP journey by exploring our [prompt library](slug://fiddler_ai_prompt_library) or check the [agent skills](slug://fiddler-agent-skills) that automate common setup and analysis tasks.
@@ -304,7 +320,7 @@ The Fiddler Everywhere MCP server exposes the following tools. These tools can b
 
 Use `capture_all_traffic` to record traffic from applications already running on your machine without leaving your MCP client to open an instrumented terminal or browser. The tool starts Fiddler's local proxy listener if it is not already running.
 
-The tool clears the existing process name or PID filter. If your MCP client supports confirmation prompts, it asks for approval before clearing a filter; declining or not answering preserves the filter and leaves capture unchanged. Otherwise, the filter is cleared and the tool includes a notification in its result.
+The tool clears the existing process name or PID filter. If your MCP client supports confirmation prompts, it asks for approval before clearing a filter. Declining, cancelling, or not answering within the prompt timeout preserves the filter and leaves capture unchanged. Otherwise, the filter is cleared and the tool includes a notification in its result.
 
 >important "All traffic" means outgoing TCP traffic matching the effective [network capture rules](slug://capture-network-traffic#modify-network-capture-rules), without a process filter. The tool does not enable every port or bypass organization policies. Enable at least one rule in **Network Capture Settings** before calling it. Policies that disable network capture or enforce a process filter can prevent capture-all from starting.
 
@@ -400,7 +416,7 @@ The session management tools support both the **Live Traffic** grid and the **Ag
 | `get_sessions_count` | Gets the number of sessions in the specified Fiddler sessions source. **Required parameter:** `sessionsSource`. |
 | `get_session_details` | Gets detailed information about a specific session in the specified Fiddler sessions source, including request and response headers, bodies, HTTP method, URL, status code, protocol, start time, duration, client and remote HTTP versions, TLS versions, and IP addresses. The session ID is the numeric value shown in the **ID** column of the traffic grid in Fiddler Everywhere. **Required parameters:** `sessionId` (integer) and `sessionsSource`. |
 | `apply_filters` | Applies filters to the specified Fiddler sessions source. Selects only the sessions that match the specified criteria. Applying filters wipes all existing filters. To clear filters, call this tool with an empty filter collection. **Required parameters:** `filters` (object) and `sessionsSource`. |
-| `clear_sessions` | Clears all sessions in the specified Fiddler sessions source. Agent calls are also HTTP traffic so they appear in both sources. **Required parameter:** `sessionsSource`. |
+| `clear_sessions` | Clears all sessions in the specified Fiddler sessions source. Agent calls are also HTTP traffic so they appear in both sources. With a prompt-capable client, declining, cancelling, or timing out of the confirmation leaves the sessions unchanged. **Required parameter:** `sessionsSource`. |
 
 ### Agent Cache
 
@@ -416,13 +432,13 @@ The Agent Cache tools provide programmatic control over the [Agent Cache](slug:/
 | Tool | Description |
 |:-----|:------------|
 | `create_rule` | Creates a rule to modify sessions in Fiddler. The rule is applied to all sessions that match the specified criteria. At least one condition must be specified. If the match criteria requires response data, it is matched after the server responds; otherwise before the request is sent. If an action updates response data (such as the status code), it executes after the response is received; other actions are applied before the request is sent. If an action is marked as final, no other actions are executed after it. Some actions are final even if not explicitly marked—`CloseGracefully`, `CloseNonGracefully`, `DoNotShow`, and `DoNotDecrypt`. These four do not require any additional parameters except for the type. Update actions need parameters: all require a `condition` and a `value`, and if the action updates a header, also a `key`. |
-| `clear_rules` | Clears all rules created from the MCP server. |
+| `clear_rules` | Clears all rules created from the MCP server. With a prompt-capable client, declining, cancelling, or timing out of the confirmation leaves the rules unchanged. |
 
 ### Reverse Proxy
 
 | Tool | Description |
 |:-----|:------------|
-| `add_reverse_proxy_port` | Adds a reverse proxy configuration to Fiddler to forward requests from a specific port to a remote host and intercept the traffic in between. Useful for testing and debugging purposes. **Required parameters:** `clientPort` (integer — the local port to listen on) and `remoteHost` (string — the remote host to forward traffic to). |
+| `add_reverse_proxy_port` | Adds a reverse proxy configuration to Fiddler to forward requests from a specific port to a remote host and intercept the traffic in between. If reverse proxy is disabled, a prompt-capable client asks for confirmation before enabling it. Useful for testing and debugging purposes. **Required parameters:** `clientPort` (integer — the local port to listen on) and `remoteHost` (string — the remote host to forward traffic to). |
 | `remove_reverse_proxy_port` | Removes a reverse proxy configuration for a specific port from Fiddler. **Required parameter:** `clientPort` (integer). |
 | `enable_reverse_proxy` | Enables the reverse proxy. |
 | `disable_reverse_proxy` | Disables the reverse proxy. |
