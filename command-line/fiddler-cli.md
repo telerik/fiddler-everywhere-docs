@@ -1,7 +1,7 @@
 ---
 title: Fiddler CLI
 page_title: Fiddler CLI - Command Line | Fiddler Everywhere
-description: "Control Fiddler Everywhere from a terminal with the bundled fiddler-cli command. Enable the CLI, set up the CLI path on Windows, macOS, and Linux, and run commands to control capturing, sessions, breakpoints, and temporary rules."
+description: "Control Fiddler Everywhere from a terminal with the bundled fiddler-cli command. Launch the application, manage captures, snapshots, and rules, and run custom commands."
 slug: fiddler-cli
 publish: true
 position: 1
@@ -12,8 +12,10 @@ position: 1
 The **Fiddler CLI** lets you control Fiddler Everywhere from a terminal through the bundled `fiddler-cli` command. Use it to automate repetitive tasks or to drive Fiddler Everywhere from scripts on your machine. With `fiddler-cli`, you can:
 
 - Start and stop traffic capturing.
+- Launch and exit Fiddler Everywhere.
 - Show, hide, and query the status of the Fiddler Everywhere application.
-- Clear live sessions or export them to a SAZ file.
+- Save snapshots, clear live sessions, or export them to a SAZ file.
+- Import and export rules.
 - Pause matching requests and responses with breakpoints, and resume them.
 - Apply temporary URL replacements and host overrides.
 - Run custom commands that you implement in a [C# script](slug://fiddler-script-cli-commands).
@@ -21,7 +23,7 @@ The **Fiddler CLI** lets you control Fiddler Everywhere from a terminal through 
 All commands use the following syntax:
 
 ```sh
-fiddler-cli [--hidden] <command> [arguments]
+fiddler-cli <command> [arguments]
 ```
 
 The command names follow the Fiddler Classic shorthand syntax&mdash;for example, `bpu`, `bpafter`, `urlreplace`, and `go`. For the full list of commands, see the [Fiddler CLI Command Reference](slug://fiddler-cli-commands).
@@ -52,7 +54,7 @@ The Fiddler CLI is **disabled by default**. To enable it:
 
 The option controls only whether Fiddler Everywhere accepts commands from `fiddler-cli`. It doesn't install the command and doesn't change your `PATH`. Fiddler Everywhere never modifies the `PATH` environment variable for you&mdash;you set it up yourself, as described in the next section.
 
-When the option is disabled, running any `fiddler-cli` command prints `Fiddler CLI is currently disabled.` and returns exit code `1`. The CLI does not start Fiddler Everywhere.
+When the option is disabled, `launch` and application commands print `Fiddler CLI is currently disabled.` and return exit code `1`. Help is available without enabling the CLI or starting Fiddler Everywhere.
 
 >tip The checkbox is unavailable when your subscription tier doesn't include the Fiddler CLI or when your administrator has disabled the CLI through the [`DisableCLI` policy](slug://fe-restrict-policies).
 
@@ -233,28 +235,40 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
->important On Linux, start Fiddler Everywhere before you run `fiddler-cli` commands. The CLI executable is not available while the AppImage is not running, so the CLI cannot start the application for you.
+>important In an AppImage installation, the copied executable path is available only while that AppImage is mounted. A link or alias to that path will not provide a reliable way to launch the application after it exits. Start Fiddler Everywhere and copy its current CLI path again.
 
 <!-- TODO verify: Confirm whether the CLI can be copied to a permanent location on Linux and still start the AppImage through ~/.fiddler/cli-config.json. -->
 
 ## Running Commands
 
-When you run a `fiddler-cli` command, the CLI looks for a running Fiddler Everywhere instance for the current user:
+Run `fiddler-cli launch` before using application commands. If Fiddler Everywhere is already running, `launch` reuses that instance and waits until it is ready. Other commands do not start the application; they report `not_running` if it is not running. Help is available without a running instance.
 
-- If Fiddler Everywhere is running, the CLI sends the command to it and prints the result.
-- If Fiddler Everywhere is not running (Windows and macOS), the CLI starts it, waits until the application is ready, and then runs the command. This applies to every command, including `help` and invalid commands.
-
-The CLI waits up to 30 seconds for Fiddler Everywhere to start and become ready. If the application is still starting (for example, while it restores your sign-in state), the CLI retries the command automatically during that time.
-
-### Starting Fiddler Everywhere in the Background
-
-Add the `--hidden` option to start Fiddler Everywhere without showing the splash screen and the main window. This is useful for automation scenarios where you don't need the UI.
+### Launching and Exiting Fiddler Everywhere
 
 ```sh
-fiddler-cli --hidden start
+fiddler-cli launch
+fiddler-cli start
+fiddler-cli stop
+fiddler-cli exit
 ```
 
-The `--hidden` option affects only the application startup. If Fiddler Everywhere is already running, the option has no effect. To show the window later, run `fiddler-cli show`.
+By default, `launch` starts Fiddler Everywhere without showing its window and waits until the application is ready. The desktop application still runs in the background&mdash;it is not a fully headless application. Starting Fiddler Everywhere from the desktop continues to show the window as usual.
+
+Use `fiddler-cli launch --visible` to show the window, or `fiddler-cli show` to show it later. If the application is already running, `launch` reports that `--visible` and `--clean` were not applied. Exit the running instance and launch again to apply either option.
+
+When sign-in is required, `launch` prints a sign-in link and opens it in a browser when available. Complete sign-in in the browser. If a link is unavailable, use `fiddler-cli show` to sign in through the window. If the license agreement requires acceptance, the CLI shows the window and waits for you to accept it; it does not accept the agreement on your behalf. The readiness wait is capped at 10 minutes. For license or update errors, use `fiddler-cli show` to resolve the issue in the application.
+
+The `exit` command shuts down Fiddler Everywhere without a confirmation prompt. If AutoSave is enabled, live sessions are saved before exit. Unsaved work and live sessions that AutoSave has not saved are lost.
+
+### Starting with Temporary Data
+
+Use `fiddler-cli launch --clean` to start with temporary local data. Fiddler Everywhere seeds the temporary data from your current settings but skips shared cloud data. Saved snapshots, loaded rules, scripts, tabs, and AutoSave archives in this mode are temporary. Script approvals last only for this launch. The temporary folder is removed on normal exit, so export anything you need to keep before exiting.
+
+`--clean` can be combined with `--visible`:
+
+```sh
+fiddler-cli launch --clean --visible
+```
 
 ### Getting Help
 
@@ -285,7 +299,7 @@ fiddler-cli bpu 'example.com/api?debug=true'
 
 ## Examples
 
-The following examples show common tasks. For all commands, see the [Fiddler CLI Command Reference](slug://fiddler-cli-commands).
+The following examples show common tasks. Start Fiddler Everywhere with `fiddler-cli launch` first. For all commands, see the [Fiddler CLI Command Reference](slug://fiddler-cli-commands).
 
 **Check the state of Fiddler Everywhere**
 
@@ -304,12 +318,6 @@ scriptingEnabled: False
 ```sh
 fiddler-cli start
 fiddler-cli stop
-```
-
-**Start Fiddler Everywhere in the background and capture**
-
-```sh
-fiddler-cli --hidden start
 ```
 
 **Pause requests to a specific URL, inspect them in Fiddler Everywhere, and resume**
@@ -350,12 +358,13 @@ fiddler-cli start && echo "Capturing started"
 ```
 
 >tip If you didn't add the CLI folder to your `PATH`, replace `fiddler-cli` in the examples with the full path to the executable. See [Setting Up the CLI Path](#setting-up-the-cli-path).
+
 ## Restrictions
 
 The following restrictions apply to Fiddler CLI commands:
 
 - **Enabled setting**&mdash;The **Enable Fiddler CLI** option must be turned on. It is off by default.
-- **Sign-in and license**&mdash;All commands except `help`, `status`, `show`, and `hide` require a signed-in Fiddler account with a valid license. Otherwise, the CLI reports the `sign_in_required` or `license_required` error. When sign-in is required, the CLI output includes a link that opens the sign-in page.
+- **Sign-in and license**&mdash;Most application commands require a signed-in Fiddler account with a valid license. Otherwise, the CLI reports the `sign_in_required` or `license_required` error. `help`, `status`, `show`, `hide`, and `exit` don't require sign-in; `launch` waits for sign-in and readiness.
 - **Subscription tier**&mdash;The Fiddler CLI is available for the **Pro** and **Enterprise** subscription tiers. If your account's plan doesn't include the CLI, commands fail with the `policy_blocked` error.
 - **Enterprise policy**&mdash;Administrators can disable the CLI through the `DisableCLI` [managed app configuration](slug://fe-restrict-policies) key. When the policy is active, commands fail with the `policy_blocked` error.
 - **Custom commands**&mdash;Commands implemented in a script run only when scripting is enabled and the script that handles them is active. For details, see [Custom CLI Commands](slug://fiddler-script-cli-commands).
@@ -426,9 +435,14 @@ When a command fails, the CLI prints an error message and an `errorCode` value. 
 |:-----------|:--------|:-----------|
 | `unknown_command` | `This command is not recognized as a built-in or custom command.` or `No built-in command or active script handled this command.` | Check the command spelling and run `fiddler-cli help`. For custom commands, make sure that the active script's `OnCliCommand` handler handles the command. |
 | `invalid_arguments` | Varies by command&mdash;for example, `Usage: urlreplace <find> <replace> or urlreplace.` or `Response status must be an integer from 100 through 599.` | Correct the command arguments. See the [Fiddler CLI Command Reference](slug://fiddler-cli-commands). |
+| `not_running` | `Fiddler Everywhere is not running.` | Run `fiddler-cli launch` before the application command. |
 | `not_ready` | Varies&mdash;for example, Fiddler Everywhere is still restoring the sign-in state, still initializing backend services, or the main window is not available. | Wait until Fiddler Everywhere finishes starting and run the command again. |
+| `launch_timeout` | `Fiddler Everywhere started, but it was not ready after 10 minutes.` | Run `fiddler-cli show` and complete the remaining steps in the window. |
+| `exit_timeout` | `Timed out waiting for Fiddler Everywhere to exit.` | Check the application before retrying. |
 | `sign_in_required` | `Sign-in is required before this Fiddler CLI command can run.` | Sign in to Fiddler Everywhere (use the link in the output) and run the command again. |
 | `license_required` | `A valid Fiddler Everywhere license is required before this Fiddler CLI command can run.` | Open Fiddler Everywhere and check your license or account state. |
+| `eula_required` | `The Fiddler Everywhere license agreement must be accepted before this Fiddler CLI command can run.` | Run `fiddler-cli show` and accept the agreement in the window. |
+| `update_required` | `This version of Fiddler Everywhere is no longer supported for your license, so Fiddler CLI commands cannot run.` | Run `fiddler-cli show` and update Fiddler Everywhere. |
 | `script_unavailable` | Varies&mdash;scripting is disabled, no valid script is active, scripting was disabled after repeated script failures, or the active script has no `OnCliCommand` handler. | Open the **Scripting** tab, enable scripting, and activate a valid script that has an `OnCliCommand` handler. See [Custom CLI Commands](slug://fiddler-script-cli-commands). |
 | `script_execution_failed` | `The active script could not execute this command: ...` | Review the runtime diagnostics in the **Scripting** tab and fix the `OnCliCommand` handler. |
 | `policy_blocked` | `Fiddler CLI is disabled by the DisableCLI enterprise policy.` or `Fiddler CLI is disabled by the CLI quota for this account.` | Contact your Fiddler administrator, or check whether your subscription tier includes the Fiddler CLI. |

@@ -1,7 +1,7 @@
 ---
 title: Command Reference
 page_title: Fiddler CLI Command Reference - Command Line | Fiddler Everywhere
-description: "Reference of the built-in fiddler-cli commands in Fiddler Everywhere: capture control, window control, session export, breakpoints, temporary URL replacements, and host overrides."
+description: "Reference of the built-in fiddler-cli commands in Fiddler Everywhere: application and capture control, snapshots, rules, session export, and breakpoints."
 slug: fiddler-cli-commands
 publish: true
 position: 2
@@ -11,12 +11,14 @@ position: 2
 
 This article lists the built-in commands of the [Fiddler CLI](slug://fiddler-cli) and shows how to use them.
 
-Commands are case-insensitive. Arguments are positional&mdash;pass values directly after the command name, without option names.
+Commands are case-insensitive. Pass positional arguments directly after the command name and use the options shown for commands that support them. Except for help and `launch`, commands require a running Fiddler Everywhere instance.
 
 ## Commands
 
 | Command | Description | Example |
 |:--------|:------------|:--------|
+| `launch [--visible] [--clean]` | Starts Fiddler Everywhere hidden by default and waits until it is ready. | `fiddler-cli launch` |
+| `exit` | Shuts down Fiddler Everywhere without a confirmation prompt. | `fiddler-cli exit` |
 | `start` | Starts capturing traffic through the system proxy. | `fiddler-cli start` |
 | `stop` | Stops capturing traffic through the system proxy. | `fiddler-cli stop` |
 | `status` | Shows the application and proxy status. | `fiddler-cli status` |
@@ -24,6 +26,9 @@ Commands are case-insensitive. Arguments are positional&mdash;pass values direct
 | `hide` | Hides the Fiddler Everywhere main window. | `fiddler-cli hide` |
 | `clear` or `cls` | Deletes the completed live sessions and keeps the active (still running) sessions. | `fiddler-cli clear` |
 | `dump [directory]` | Exports the live sessions to a SAZ file, and then clears them. Saves the file to the Desktop when you omit the directory. | `fiddler-cli dump ./captures` |
+| `snapshotsave <name>` | Saves all live sessions as a named local snapshot without clearing them. | `fiddler-cli snapshotsave "Test capture"` |
+| `rulesload <file.farx> [--enable]` | Imports rules into a new group. | `fiddler-cli rulesload ./test.farx --enable` |
+| `rulessave <file.farx>` | Exports all current rules and groups without overwriting an existing file. | `fiddler-cli rulessave ./test.farx` |
 | `bpu [text]` | Breaks before requests whose URL contains the text. Omit the text to clear the breakpoint. | `fiddler-cli bpu example.com/api` |
 | `bpv [method]` or `bpm [method]` | Breaks before requests with the specified HTTP method. Omit the method to clear the breakpoint. | `fiddler-cli bpm POST` |
 | `bps [status]` | Breaks before responses with the specified HTTP status code (`100`&ndash;`599`). Omit the status to clear the breakpoint. | `fiddler-cli bps 500` |
@@ -36,6 +41,14 @@ Commands are case-insensitive. Arguments are positional&mdash;pass values direct
 Any other command name is forwarded to the `OnCliCommand` handler of the active script. For details, see [Custom CLI Commands](slug://fiddler-script-cli-commands).
 
 ## Capture and Application Commands
+
+### launch and exit
+
+`launch` starts Fiddler Everywhere hidden and waits for readiness. Use `--visible` to show the window and `--clean` to use temporary local data. If Fiddler Everywhere is already running, `launch` reuses it and reports that the requested options were not applied.
+
+`exit` performs a graceful shutdown without a confirmation prompt. If AutoSave is enabled, Fiddler Everywhere saves live sessions before quitting. Unsaved work and live sessions not saved by AutoSave are lost.
+
+For sign-in, readiness, clean-mode, and platform details, see [Launching and Exiting Fiddler Everywhere](slug://fiddler-cli#launching-and-exiting-fiddler-everywhere).
 
 ### start and stop
 
@@ -71,14 +84,24 @@ The output contains the following values (`True` or `False`):
 
 ### show and hide
 
-The `show` command shows and focuses the Fiddler Everywhere main window. The `hide` command hides it. Use `show` after starting Fiddler Everywhere with the `--hidden` option.
+The `show` command shows and focuses the Fiddler Everywhere main window. The `hide` command hides it. On macOS, showing or hiding the window also shows or hides the Dock icon.
 
 ```sh
-fiddler-cli --hidden start
+fiddler-cli launch
 fiddler-cli show
 ```
 
 ## Session Commands
+
+### snapshotsave
+
+Use `snapshotsave` to save all live sessions as a named local snapshot in the **Snapshots** list without clearing live traffic:
+
+```sh
+fiddler-cli snapshotsave "Test capture"
+```
+
+The argument is a snapshot name, not a SAZ file path. Quote names containing spaces. Names must be at most 100 characters and contain only letters, digits, spaces, hyphens, and underscores; they cannot start with a hyphen. Snapshots created in [clean mode](slug://fiddler-cli#starting-with-temporary-data) are temporary.
 
 ### clear and cls
 
@@ -189,6 +212,29 @@ The following flow pauses the responses of failing API calls, lets you inspect t
     fiddler-cli bps
     fiddler-cli dump
     ```
+
+## Rules File Commands
+
+### rulesload
+
+Import a local `.farx` file into a new group without replacing existing rules:
+
+```sh
+fiddler-cli rulesload ./test.farx
+fiddler-cli rulesload ./other.farx --enable
+```
+
+The new group is disabled by default. With `--enable`, Fiddler Everywhere enables the group and turns on rule processing after the rules are saved. The imported rule order and individual enabled states are preserved. Rules imported in [clean mode](slug://fiddler-cli#starting-with-temporary-data) are temporary.
+
+### rulessave
+
+Export all current rules and groups to a local `.farx` file:
+
+```sh
+fiddler-cli rulessave ./test.farx
+```
+
+The destination directory must exist, and the command does not overwrite existing files. Relative paths for both rules commands are resolved from the terminal's current working directory.
 
 ## Temporary Rule Commands
 
